@@ -2,8 +2,8 @@
 pve  install  in hardware pc  
 
 1、download image  
-> url：<https://www.proxmox.com/en/downloads>   
-> version：[proxmox-ve_7.1-2.iso](https://www.proxmox.com/en/downloads?task=callelement&format=raw&item_id=638&element=f85c494b-2b32-4109-b8c1-083cca2b7db6&method=download&args[0]=894a15e72ec01863cc18396f276617b8) 
+* url：<https://www.proxmox.com/en/downloads>   
+* version：[proxmox-ve_7.1-2.iso](https://www.proxmox.com/en/downloads?task=callelement&format=raw&item_id=638&element=f85c494b-2b32-4109-b8c1-083cca2b7db6&method=download&args[0]=894a15e72ec01863cc18396f276617b8) 
 
 2、write diver image with ultralISO  
 ~~~javascript
