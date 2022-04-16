@@ -33,8 +33,10 @@ keyboard layout `u.s.`
 12、open web console  
 `eg:https://192.168.1.9:8006`
 
-schemas:https  
-port:8006  
+|url段|值|
+|----|----|
+|schemas|https|
+|port|8006|  
 
 # 第二节：pve同步时间  
 
