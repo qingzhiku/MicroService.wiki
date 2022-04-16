@@ -1,4 +1,4 @@
-### 第一节：pve安装
+# 第一节：pve安装
 pve  install  in hardware pc 
 
 1、download image
@@ -38,7 +38,7 @@ eg:https://192.168.1.9:8006
 schemas:https
 port:8006
 
-### 第二节：pve同步时间
+# 第二节：pve同步时间
 
 1、 查看当前系统时间
 
@@ -70,7 +70,7 @@ sudo hwclock --systohc //非常重要，如果没有这一步的话，后面时�
 
 
 
-### 第三节：存储
+# 第三节：存储
 
 挂载磁盘方式：
 本地磁盘：目录（常用）、LVM、ZFS
@@ -92,7 +92,7 @@ df -Th
 
 
 
-### 第四节：集群
+# 第四节：集群
 
 
 2、退出集群
