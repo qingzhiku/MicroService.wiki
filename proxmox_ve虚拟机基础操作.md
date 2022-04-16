@@ -1,122 +1,104 @@
 # 第一节：pve安装
-pve  install  in hardware pc 
+pve  install  in hardware pc  
 
-1、download image
+1、download image  
+url:`https://www.proxmox.com/en/downloads`  
+version:`proxmox-ve_7.1-2.iso`  
 
-url:https://www.proxmox.com/en/downloads
-version:proxmox-ve_7.1-2.iso
+2、write diver image with ultralISO  
+step:open `ultraliso` -> `start` -> `write diver image`
 
-2、write diver image with ultralISO
+3、insert usb   &   bios set  
+`enable vt or vt-d`  
+`select boot`
 
-step:open ultraliso -> start -> write diver image
+4、start pc  
 
-3、insert usb   &   bios set
+5、select first option " install proxmox ve "  
 
-enable vt or vt-d
+6、next-> -> -> ->   
 
-select boot
+7、target harddisk  
 
-4、start pc
+8、country->china   
+time zone->`shanghai`  
+keyboard layout `u.s.`  
 
-5、select first option " install proxmox ve "
+9、set password  and e-mail(can custom)  
 
-6、next-> -> -> -> 
+10、set hostname  (eg.pve1.xxx.com) and set network and ip -> next  
 
-7、target harddisk
+11、next-> -> -> -> wait....  
 
-8、country->china   time zone->shanghai  keyboard layout u.s.
+12、open web console  
+`eg:https://192.168.1.9:8006`
 
-9、set password  and e-mail(can custom)
+schemas:https  
+port:8006  
 
-10、set hostname  (eg.pve1.xxx.com) and set network and ip -> next
+# 第二节：pve同步时间  
 
-11、next-> -> -> -> wait....
+1、 查看当前系统时间  
+`date -R`  
 
-12、open web console
+2、 如果不是东八区，那么就接着要调整时区  
+`tzselect`  
 
-eg:https://192.168.1.9:8006
+3、 过程略，选择  Asia=>中国（China)=>北京(Beijing)  
 
-schemas:https
-port:8006
+4、 拷贝配置生效  
+`sudo cp /usr/share/zoneinfo/Asia/Shanghai  /etc/localtime`  
 
-# 第二节：pve同步时间
+5、检查生效情况  
+`date -R`  
 
-1、 查看当前系统时间
+6、修改时间  
+`sudo date -s MM/DD/YY` //修改日期  
+`sudo date -s hh:mm:ss` //修改时间  
 
-date -R
-
-2、 如果不是东八区，那么就接着要调整时区
-
-tzselect
-
-3、 过程略，选择  Asia=>中国（China)=>北京(Beijing)
-
-4、 拷贝配置生效
-
-sudo cp /usr/share/zoneinfo/Asia/Shanghai  /etc/localtime
-
-5、检查生效情况
-
-date -R
-
-6、修改时间
-
-sudo date -s MM/DD/YY //修改日期
-sudo date -s hh:mm:ss //修改时间
-
-7、在修改时间以后，修改硬件CMOS的时间
-
-sudo hwclock --systohc //非常重要，如果没有这一步的话，后面时间还是不准
+7、在修改时间以后，修改硬件CMOS的时间  
+`sudo hwclock --systohc` //非常重要，如果没有这一步的话，后面时间还是不准  
 
 
+# 第三节：存储  
 
+挂载磁盘方式：  
+本地磁盘：目录（常用）、LVM、ZFS  
+网络存储：ceph、iscsi、nfs、cifs  
 
-# 第三节：存储
+1、PVE删除Local-lvm存储空间并合并到local中  
+1.1、合并存储  
+`lvremove pve/data`  
+`lvextend -l +100%FREE -r pve/root`  
 
-挂载磁盘方式：
-本地磁盘：目录（常用）、LVM、ZFS
-网络存储：ceph、iscsi、nfs、cifs
+1.2、删除web界面local-lvm  
+数据中心-存储-删除local-lvm  
+编辑local，内容里添加 磁盘映像和容器  
 
-1、PVE删除Local-lvm存储空间并合并到local中
-1.1、合并存储
-
-lvremove pve/data
-lvextend -l +100%FREE -r pve/root
-
-1.2、删除web界面local-lvm
-
-数据中心-存储-删除local-lvm
-编辑local，内容里添加 磁盘映像和容器
-
-1.3、查看大小/dev/mapper/pve-root
-df -Th
+1.3、查看大小/dev/mapper/pve-root  
+`df -Th`  
 
 
 
-# 第四节：集群
+# 第四节：集群  
 
 
-2、退出集群
-2.1、停止cluster 服务
+2、退出集群  
+2.1、停止cluster 服务  
+`systemctl stop pve-cluster.service`  
+`systemctl stop corosync.service`  
 
-systemctl stop pve-cluster.service
-systemctl stop corosync.service
+2.2、 设置本地模式  
+`pmxcfs -l`  
 
-2.2、 设置本地模式
+2.3、 删除corosync 配置文件  
+`rm /etc/pve/corosync.conf`  
+`rm -rf /etc/corosync/*`  
 
-pmxcfs -l
+2.4、 重启cluster集群服务  
+`killall pmxcfs`  
+`systemctl start pve-cluster.service`  
 
-2.3、 删除corosync 配置文件
-
-rm /etc/pve/corosync.conf
-rm -rf /etc/corosync/*
-
-2.4、 重启cluster集群服务
-
-killall pmxcfs
-systemctl start pve-cluster.service
-
-2.5、 删除 WEB-UI 上的除当前 node 外的 node
-
-cd /etc/pve/nodes
-rm -rf node_name(eg.pve2)
+2.5、 删除 WEB-UI 上的除当前 node 外的 node  
+`cd /etc/pve/nodes`  
+`rm -rf node_name(eg.pve2)`  
