@@ -2,6 +2,7 @@
 pve  install  in hardware pc 
 
 1、download image
+
 url:https://www.proxmox.com/en/downloads
 version:proxmox-ve_7.1-2.iso
 
