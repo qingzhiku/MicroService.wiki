@@ -89,17 +89,81 @@ sudo hwclock --systohc //非常重要，如果没有这一步的话，后面时�
 
 # 第三节：使用
 
-## 设置更新源    
-1、注释掉企业的 source list  
+## 一）设置更新源    
+1、注释掉Proxmox企业版更新源source list  
 ```shell
+# 方法一：注释掉（推荐）
 vi /etc/apt/sources.list.d/pve-enterprise.list
+# nano /etc/apt/sources.list.d/pve-enterprise.list
 
 # 然后用 '#' 注释掉其中的地址
 # deb https://enterprise.proxmox.com/debian/pve buster pve-enterprise
+
+# 方法二：删除
+rm -rf /etc/apt/sources.list.d/pve-enterprise.list
+
+# 方法二：更改为备份
+mv /etc/apt/sources.list.d/pve-enterprise.list /etc/apt/sources.list.d/pve-enterprise.list.bak
+
 ```
 
-2、添加非订阅的源  
+2、设置Debian系统源（阿里云源）和proxmox源  
+```shell
+nano /etc/apt/sources.list
+# vi /etc/apt/sources.list
+```
+修改为：
+```shell
 
+#deb http://ftp.debian.org/debian buster main contrib
+#deb http://ftp.debian.org/debian buster-updates main contrib
+
+# security updates
+#deb http://security.debian.org buster/updates main contrib
+
+# debian aliyun source
+deb https://mirrors.aliyun.com/debian buster main contrib non-free
+deb https://mirrors.aliyun.com/debian buster-updates main contrib non-free
+deb https://mirrors.aliyun.com/debian-security buster/updates main contrib non-free
+
+# debian 清华大学 source
+# deb https://mirrors.tuna.tsinghua.edu.cn/debian/ buster main contrib non-free
+# # deb-src https://mirrors.tuna.tsinghua.edu.cn/debian/ buster main contrib non-free
+# deb https://mirrors.tuna.tsinghua.edu.cn/debian/ buster-updates main contrib non-free
+# # deb-src https://mirrors.tuna.tsinghua.edu.cn/debian/ buster-updates main contrib # non-free
+# deb https://mirrors.tuna.tsinghua.edu.cn/debian/ buster-backports main contrib non-free
+# # deb-src https://mirrors.tuna.tsinghua.edu.cn/debian/ buster-backports main contrib # non-free
+# deb https://mirrors.tuna.tsinghua.edu.cn/debian-security buster/updates main contrib # non-free
+# # deb-src https://mirrors.tuna.tsinghua.edu.cn/debian-security buster/updates main contrib non-free
+
+# proxmox source
+# deb http://download.proxmox.com/debian/pve buster pve-no-subscription
+deb https://mirrors.ustc.edu.cn/proxmox/debian/pve buster pve-no-subscription
+
+# deb https://mirrors.tuna.tsinghua.edu.cn/proxmox/debian buster pve-no-subscription
+
+```
+使用nano编辑完之后，使用组合键 <kbd>Ctl</kbd>+<kbd>O</kbd> 保存,使用组合键 <kbd>Ctl</kbd>+<kbd>X</kbd> 退出
+
+3、Ceph源
+```shell
+vi  /etc/apt/sources.list.d/ceph.list
+# nano  /etc/apt/sources.list.d/ceph.list
+```
+修改为：
+```shell
+#deb http://download.proxmox.com/debian/ceph-nautilus buster main
+deb http://mirrors.ustc.edu.cn/proxmox/debian/ceph-nautilus buster main
+```
+4、执行更新源
+```shell
+apt update   #更新源
+apt upgrade  #更新已安装的包
+```
+__注__：下面命令请根据自己情况选择执行，可以定期执行升级操作
+```shell
+apt update && apt dist-upgrade -y #如需升级pve，则执行该命令
+```
 
 
 
