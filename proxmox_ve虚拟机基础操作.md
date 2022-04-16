@@ -2,15 +2,15 @@
 pve  install  in hardware pc  
 
 1、download image  
-url:`https://www.proxmox.com/en/downloads`  
-version:`proxmox-ve_7.1-2.iso`  
+> url:`https://www.proxmox.com/en/downloads`  
+> version:`proxmox-ve_7.1-2.iso`  
 
 2、write diver image with ultralISO  
-step:open `ultraliso` -> `start` -> `write diver image`
+> step:open `ultraliso` -> `start` -> `write diver image`
 
 3、insert usb   &   bios set  
-`enable vt or vt-d`  
-`select boot`
+> `enable vt or vt-d`  
+> `select boot`
 
 4、start pc  
 
@@ -21,8 +21,8 @@ step:open `ultraliso` -> `start` -> `write diver image`
 7、target harddisk  
 
 8、country->china   
-time zone->`shanghai`  
-keyboard layout `u.s.`  
+> time zone->`shanghai`  
+> keyboard layout `u.s.`  
 
 9、set password  and e-mail(can custom)  
 
@@ -65,42 +65,79 @@ keyboard layout `u.s.`
 # 第三节：存储  
 
 挂载磁盘方式：  
-本地磁盘：目录（常用）、LVM、ZFS  
-网络存储：ceph、iscsi、nfs、cifs  
+> 本地磁盘：目录（常用）、LVM、ZFS  
+> 网络存储：ceph、iscsi、nfs、cifs  
 
-1、PVE删除Local-lvm存储空间并合并到local中  
-1.1、合并存储  
-`lvremove pve/data`  
-`lvextend -l +100%FREE -r pve/root`  
+## 一）默认存储  
+1、查看磁盘
+`fdisk -l`
 
-1.2、删除web界面local-lvm  
-数据中心-存储-删除local-lvm  
-编辑local，内容里添加 磁盘映像和容器  
+> pve-root&emsp;&emsp;&emsp;&nbsp;作为根目录   
+> pve-swap&emsp;&emsp;&emsp;作为虚拟内存  
+> pve-data&emsp;&emsp;&emsp;&nbsp;作为磁盘镜像储存   
 
-1.3、查看大小/dev/mapper/pve-root  
+LVM还建了一个thinpool，名为data  
+从运维的角度，建议直接不使用lvm-thin（pve节点-磁盘-lvm-thin），并且将所有空间给到pve-root  
+
+## 二）、合并存储lvm存储   
+*PVE删除Local-lvm（实际是lvm-thin）存储空间并合并到local中  
+1、删除local-lvm存储空间   
+`lvremove pve/data`  &emsp;or&emsp; `lvremove /dev/pve/data`  
+
+2、再将lvm-thin的空间转移到pve-root
+`lvextend -l +100%FREE -r pve/root`  &emsp;or&emsp;  `lvextend -L +100%FREE -r /dev/pve/root`  
+
+3、使用resize2fs调整文件系统大小  
+`resize2fs /dev/mapper/pve-root`  
+
+4、查看大小/dev/mapper/pve-root  
 `df -Th`  
+
+5、修改一下储存配置：删除web界面local-lvm(即lvm-thin)  
+> 数据中心->存储-local->lvm->删除  
+> 编辑local，目录->内容->添加->磁盘映像和容器  
+
+
 
 
 
 # 第四节：集群  
 
+## 一）、创建集群  
+`数据中心 -> 集群 -> 创建集群`
 
-2、退出集群  
-2.1、停止cluster 服务  
+## 二）、加入集群  
+`数据中心 -> 集群 -> 创建集群`
+
+## 三）、退出集群  
+1、在待隔离节点上停止 pve-cluster 服务  
 `systemctl stop pve-cluster.service`  
 `systemctl stop corosync.service`  
 
-2.2、 设置本地模式  
+2、 将待隔离节点的集群文件系统设置为本地模式  
 `pmxcfs -l`  
 
-2.3、 删除corosync 配置文件  
+3、 删除corosync 配置文件  
 `rm /etc/pve/corosync.conf`  
 `rm -rf /etc/corosync/*`  
 
-2.4、 重启cluster集群服务  
+4、 重启cluster集群文件系统服务  
 `killall pmxcfs`  
 `systemctl start pve-cluster.service`  
 
-2.5、 删除 WEB-UI 上的除当前 node 外的 node  
+5、 离线节点删除 WEB-UI 上的除当前 node 外的 node  
 `cd /etc/pve/nodes`  
-`rm -rf node_name(eg.pve2)`  
+`rm -rf node_name(eg.pve2)`  / `rm -rf ***`   
+
+6、清理集群残留信息（正常的节点）  
+`cd /etc/pve/nodes` 
+`pvecm delnode NodeName(eg.pve2)` / `rm -rf ***`   
+
+
+##） 、故障  
+1、Proxmox服务器SSH可以登录但WebUI无法访问  
+`systemctl restart pveproxy pvedaemon`   
+
+
+
+
