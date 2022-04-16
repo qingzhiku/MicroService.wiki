@@ -79,12 +79,13 @@ pve  install  in hardware pc
 LVM还建了一个thinpool，名为data  
 从运维的角度，建议直接不使用lvm-thin（pve节点-磁盘-lvm-thin），并且将所有空间给到pve-root  
 
-## 二）、合并存储lvm存储   
+## 二）合并存储lvm存储   
 *PVE删除Local-lvm（实际是lvm-thin）存储空间并合并到local中  
+
 1、删除local-lvm存储空间   
 `lvremove pve/data`  &emsp;or&emsp; `lvremove /dev/pve/data`  
 
-2、再将lvm-thin的空间转移到pve-root
+2、再将lvm-thin的空间转移到pve-root  
 `lvextend -l +100%FREE -r pve/root`  &emsp;or&emsp;  `lvextend -L +100%FREE -r /dev/pve/root`  
 
 3、使用resize2fs调整文件系统大小  
@@ -103,13 +104,13 @@ LVM还建了一个thinpool，名为data
 
 # 第四节：集群  
 
-## 一）、创建集群  
+## 一）创建集群  
 `数据中心 -> 集群 -> 创建集群`
 
-## 二）、加入集群  
+## 二）加入集群  
 `数据中心 -> 集群 -> 创建集群`
 
-## 三）、退出集群  
+## 三）退出集群  
 1、在待隔离节点上停止 pve-cluster 服务  
 `systemctl stop pve-cluster.service`  
 `systemctl stop corosync.service`  
@@ -134,7 +135,7 @@ LVM还建了一个thinpool，名为data
 `pvecm delnode NodeName(eg.pve2)` / `rm -rf ***`   
 
 
-##） 、故障  
+## ）故障  
 1、Proxmox服务器SSH可以登录但WebUI无法访问  
 `systemctl restart pveproxy pvedaemon`   
 
