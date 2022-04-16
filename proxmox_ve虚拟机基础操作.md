@@ -38,32 +38,39 @@ eg:https://192.168.1.9:8006
 schemas:https
 port:8006
 
+### 第二节：pve同步时间
 
+1、 查看当前系统时间
 
-#时间同步：查看当前系统时间
 date -R
-#如果不是东八区，那么就接着要调整
 
-#调整时区
-#tzselect
-#过程略，选择  Asia=>中国（China)=>北京(Beijing)
+2、 如果不是东八区，那么就接着要调整时区
 
-#拷贝配置生效
+tzselect
+
+3、 过程略，选择  Asia=>中国（China)=>北京(Beijing)
+
+4、 拷贝配置生效
 
 sudo cp /usr/share/zoneinfo/Asia/Shanghai  /etc/localtime
-#检查生效情况
+
+5、检查生效情况
+
 date -R
-#修改时间
+
+6、修改时间
+
 sudo date -s MM/DD/YY //修改日期
 sudo date -s hh:mm:ss //修改时间
-#在修改时间以后，修改硬件CMOS的时间
+
+7、在修改时间以后，修改硬件CMOS的时间
 
 sudo hwclock --systohc //非常重要，如果没有这一步的话，后面时间还是不准
 
 
 
 
-### 第二节：存储
+### 第三节：存储
 
 挂载磁盘方式：
 本地磁盘：目录（常用）、LVM、ZFS
@@ -80,30 +87,35 @@ lvextend -l +100%FREE -r pve/root
 数据中心-存储-删除local-lvm
 编辑local，内容里添加 磁盘映像和容器
 
-1.3、# 查看大小/dev/mapper/pve-root
+1.3、查看大小/dev/mapper/pve-root
 df -Th
 
 
 
-### 第三节：集群
+### 第四节：集群
 
 
 2、退出集群
-# 停止cluster 服务
+2.1、停止cluster 服务
+
 systemctl stop pve-cluster.service
 systemctl stop corosync.service
 
-# 设置本地模式
+2.2、 设置本地模式
+
 pmxcfs -l
 
-# 删除corosync 配置文件
+2.3、 删除corosync 配置文件
+
 rm /etc/pve/corosync.conf
 rm -rf /etc/corosync/*
 
-# 重启cluster集群服务
+2.4、 重启cluster集群服务
+
 killall pmxcfs
 systemctl start pve-cluster.service
 
-# 删除 WEB-UI 上的除当前 node 外的 node
+2.5、 删除 WEB-UI 上的除当前 node 外的 node
+
 cd /etc/pve/nodes
 rm -rf node_name(eg.pve2)
