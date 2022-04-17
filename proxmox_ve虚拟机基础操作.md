@@ -1,3 +1,5 @@
+[在线详细文档](https://pve.proxmox.com/pve-docs/pve-admin-guide.html)
+
 # 第一节：pve安装
 pve  install  in hardware pc  
 
@@ -40,16 +42,31 @@ keyboard layout -> u.s.
 11、next-> -> -> -> wait....  
 
 12、open web console  
-~~~
-eg:https://192.168.1.9:8006
-~~~
+```shell
+# 查看web地址
+cat /etc/issue
+
+# result
+------------------------------------------------------------------------------
+
+Welcome to the Proxmox Virtual Environment. Please use your web browser to 
+configure this server - connect to:
+
+  https://192.168.1.8:8006/
+
+------------------------------------------------------------------------------
+```
 
 |url段|值|
 |----|----|
 |schemas|https|
 |port|8006|  
 
-# 第二节：pve同步时间  
+# 第二节：PVE主机系统管理
+## 一、时间设置   
+
+### 一）、设置时区  
+一般安装时已经选择，无需再设置  
 
 1、 查看当前系统时间  
 ```shell
@@ -75,21 +92,186 @@ sudo cp /usr/share/zoneinfo/Asia/Shanghai  /etc/localtime
 ```shell
 date -R
 ```
+### 二）、手动校时 
+  
+```shell
+# 修改日期
+sudo date -s MM/DD/YY 
+# 修改时间   
+sudo date -s hh:mm:ss  
+# 非常重要，如果没有这一步的话，后面时间还是不准  
+sudo hwclock --systohc 
+```
+### 三）、网络校时 
 
-6、修改时间  
-~~~shell
-sudo date -s MM/DD/YY //修改日期  
-sudo date -s hh:mm:ss //修改时间  
+```shell
+apt install ntpdate -y
+
+ntpdate 210.72.145.44    # 中国国家时间服务器: 210.72.145.44
+# ntp.ntsc.ac.cn
+```
+
+### 四）、Debian自动网络校时  
+
+1、使用Linux crontab 用来定期执行更新时间
+|参数|作用|
+|----|----|
+|-u|用户<font color=gray size=2>（eg. root &nbsp; /&nbsp; user）</font>|
+|-r|删除时程表|
+|-l|列出时程表|
+|-e|执行文本任务<font color=gray size=2>（eg. -e ntpdate ntp.ntsc.ac.cn）</font>|
+
+2、Crontab表达式补充
+    2.1 Cron-Expressions的各个子表达式含义
 ~~~
+*    *    *    *    *
+-    -    -    -    -
+|    |    |    |    |
+|    |    |    |    +----- 星期中星期几 (0 - 6) (星期天 为0)
+|    |    |    +---------- 月份 (1 - 12) 
+|    |    +--------------- 一个月中的第几天 (1 - 31)
+|    +-------------------- 小时 (0 - 23)
++------------------------- 分钟 (0 - 59)
+~~~   
 
-7、在修改时间以后，修改硬件CMOS的时间  
-~~~shell
-sudo hwclock --systohc //非常重要，如果没有这一步的话，后面时间还是不准  
-~~~
+2.2 Crontab特殊字符含义
+|符号|含义|
+|:-:|-|
+|/|每又，<font color=gray size=2>(eg. 2/5 * * * *) 表示：每5分钟又2分，等于0+2，5+2...</font>|
+|-|在\*与\*之间每，<font color=gray size=2>（eg. 2-5 * * * *）表示：在2与5之间每分钟</font>|
+|,|\*和\*的时候<font color=gray size=2>（eg. 2,5 * * * *）表示：在2和5的时候</font>|
 
-# 第三节：使用
+2.3 举一些完整的Crontab表达式例子：
+<em>注意看大单位定位小单位读法</em>
+表达式|含义
+-|-
+* * * * * |	每天每小时每隔 1 分钟执行一次计划任务
+0 * * * *	|	每天每小时整点执行一次计划任务
+15 10 * * *	|	每天 10:15 执行一次计划任务
+5 12 1 * *	|	每个月 1 号的 12:05 执行一次计划任务
+10 15 20 3 *	|	每年 3 月 20 日 15:10 执行一次计划任务
+10 15 * 3 0	|	每年 3 月的每个周日 15:10 执行一次计划任务
+* 14 * * *	|	每天从 14:00 到 14:59 每隔 1 分钟执行一次触发
+0/5 14 * * *	|	每天从 14:00 到 14:59 每个 5 分钟执行一次触发
+0/5 14,18 * * *	|	每天从 14:00 到 14:59 和 18:00 到 18:59 每隔 5 分钟执行一次触发
+0-5 14 * * *	|	每天从 14:00 到 14:05 每隔 1 分钟执行一次触发
+10,44 14 * 3 WED	|	3 月的每个星期 3 的 14:10 和 14:44 分别执行一次触发
+0 0 1 * *	|	每月的第一天执行一次触发
 
-## 一）设置更新源    
+2.4 添加定时网络校时任务
+```shell
+# 编辑时程表
+crontab -e
+
+# 追加以下内容，每周0点0分0时
+0 0 * * 1 ntpdate ntp.ntsc.ac.cn
+```
+
+### 五）、Proxmox使用chrony用作默认的NTP守护程序
+
+1、安装chrony一般已经安装  
+
+```shell
+apt install chrony
+```
+
+2、配置chrony.conf
+
+```shell
+nano /etc/chrony/chrony.conf
+
+#添加
+#中国国家授时中心
+server ntp.ntsc.ac.cn iburst
+server ntp1.aliyun.com
+```
+
+3、重启chrony
+```shell
+systemctl restart chronyd
+```
+
+4、chronyd正在访问的当前时间源的信息
+```shell
+chronyc sources
+```
+
+5、查看chrony状态，如果查到无需安装
+```shell
+systemctl status chronyd
+```
+
+6、验证自动同步
+通过减少一天时间，等待5分钟查看是否自动同步
+```shell
+date -s "-1 day"
+```
+
+
+## 二、设置PVE的软件源
+
+## 一）查看Debian版本
+设置debian软件源时需要，下面以 ***(debian11(bullseye))***  为例设置  
+```shell
+# 第一种
+cat /etc/debian_version
+
+# 第二种
+uname -a
+
+# 第三种
+hostnamectl
+
+--------------------------------------------------------------------------
+#返回
+   Static hostname: pve1
+         Icon name: computer-desktop
+           Chassis: desktop
+        Machine ID: ec6d71b0fd6d435aab17f4fce710ed2f
+           Boot ID: f6d78431aa27454baaffc981e2c2eac1
+   Operating System: Debian GNU/Linux 11 (bullseye)
+            Kernel: Linux 5.13.19-2-pve
+--------------------------------------------------------------------------
+
+# 第四种
+cat /etc/os-release
+```
+
+## 二）软件源配置文件
+有2种软件仓库构成  
+1. Debian的软件源  
+2. Proxmox VE专用软件源  
+  - 企业源
+  - 无订阅源
+  - 测试源
+
+PVE软件源的配置文件:  
+```shell
+# Debian系统源和proxmox源
+/etc/apt/sources.list
+
+# Proxmox企业仓库更新源
+/etc/apt/sources.list.d/pve-enterprise.list 
+
+# 创建五订阅更新源
+touch /etc/apt/sources.list.d/pve-no-subscription.list
+```
+
+## 三）国内镜像源
+```shell
+# 清华开源镜像站
+https://mirrors.tuna.tsinghua.edu.cn/
+# 使用帮助 https://mirrors.tuna.tsinghua.edu.cn/help/proxmox/
+
+# 中科大学开源软件镜像
+https://mirrors.ustc.edu.cn/
+
+## 阿里云（没找到pve的源）
+http://mirrors.aliyun.com/debian/
+# 使用帮助 https://developer.aliyun.com/mirror/debian
+```
+
+## 四）设置更新源    
 1、注释掉Proxmox企业版更新源source list  
 ```shell
 # 方法一：注释掉（推荐）
@@ -115,37 +297,47 @@ nano /etc/apt/sources.list
 修改为：
 ```shell
 
-#deb http://ftp.debian.org/debian buster main contrib
-#deb http://ftp.debian.org/debian buster-updates main contrib
+# deb http://ftp.debian.org/debian bullseye main contrib
+# deb http://ftp.debian.org/debian bullseye-updates main contrib
 
 # security updates
-#deb http://security.debian.org buster/updates main contrib
+# deb http://security.debian.org bullseye-security main contrib
 
 # debian aliyun source
-deb https://mirrors.aliyun.com/debian buster main contrib non-free
-deb https://mirrors.aliyun.com/debian buster-updates main contrib non-free
-deb https://mirrors.aliyun.com/debian-security buster/updates main contrib non-free
+deb http://mirrors.aliyun.com/debian/ bullseye main non-free contrib
+deb-src http://mirrors.aliyun.com/debian/ bullseye main non-free contrib
+deb http://mirrors.aliyun.com/debian-security/ bullseye-security main
+deb-src http://mirrors.aliyun.com/debian-security/ bullseye-security main
+deb http://mirrors.aliyun.com/debian/ bullseye-updates main non-free contrib
+deb-src http://mirrors.aliyun.com/debian/ bullseye-updates main non-free contrib
+deb http://mirrors.aliyun.com/debian/ bullseye-backports main non-free contrib
+deb-src http://mirrors.aliyun.com/debian/ bullseye-backports main non-free contrib
 
-# debian 清华大学 source
-# deb https://mirrors.tuna.tsinghua.edu.cn/debian/ buster main contrib non-free
-# # deb-src https://mirrors.tuna.tsinghua.edu.cn/debian/ buster main contrib non-free
-# deb https://mirrors.tuna.tsinghua.edu.cn/debian/ buster-updates main contrib non-free
-# # deb-src https://mirrors.tuna.tsinghua.edu.cn/debian/ buster-updates main contrib # non-free
-# deb https://mirrors.tuna.tsinghua.edu.cn/debian/ buster-backports main contrib non-free
-# # deb-src https://mirrors.tuna.tsinghua.edu.cn/debian/ buster-backports main contrib # non-free
-# deb https://mirrors.tuna.tsinghua.edu.cn/debian-security buster/updates main contrib # non-free
-# # deb-src https://mirrors.tuna.tsinghua.edu.cn/debian-security buster/updates main contrib non-free
+# # debian 清华大学 source，默认注释了源码镜像以提高 apt update 速度，如有需要可自行取消注释
+# deb https://mirrors.tuna.tsinghua.edu.cn/debian/ bullseye main contrib non-free
+# # deb-src https://mirrors.tuna.tsinghua.edu.cn/debian/ bullseye main contrib non-free
+# deb https://mirrors.tuna.tsinghua.edu.cn/debian/ bullseye-updates main contrib non-free
+# # deb-src https://mirrors.tuna.tsinghua.edu.cn/debian/ bullseye-updates main contrib non-free
+# deb https://mirrors.tuna.tsinghua.edu.cn/debian/ bullseye-backports main contrib non-free
+# # deb-src https://mirrors.tuna.tsinghua.edu.cn/debian/ bullseye-backports main contrib non-free
+# deb https://mirrors.tuna.tsinghua.edu.cn/debian-security bullseye-security main contrib non-free
+# # deb-src https://mirrors.tuna.tsinghua.edu.cn/debian-security bullseye-security main contrib non-free
+
 
 # proxmox source
 # deb http://download.proxmox.com/debian/pve buster pve-no-subscription
-deb https://mirrors.ustc.edu.cn/proxmox/debian/pve buster pve-no-subscription
-
-# deb https://mirrors.tuna.tsinghua.edu.cn/proxmox/debian buster pve-no-subscription
 
 ```
 使用nano编辑完之后，使用组合键 <kbd>Ctl</kbd>+<kbd>O</kbd> 保存,使用组合键 <kbd>Ctl</kbd>+<kbd>X</kbd> 退出
 
-3、Ceph源
+3、添加无订阅更新源
+```shell
+# 可以放到文件中/etc/apt/sources.list
+echo 'deb https://mirrors.tuna.tsinghua.edu.cn/proxmox/debian bullseye pve-no-subscription' >> /etc/apt/sources.list.d/pve-no-subscription.list
+# echo 'deb https://mirrors.ustc.edu.cn/proxmox/debian/pve buster pve-no-subscription' >> /etc/apt/sources.list.d/
+```
+
+4、Ceph源
 ```shell
 vi  /etc/apt/sources.list.d/ceph.list
 # nano  /etc/apt/sources.list.d/ceph.list
@@ -155,7 +347,7 @@ vi  /etc/apt/sources.list.d/ceph.list
 #deb http://download.proxmox.com/debian/ceph-nautilus buster main
 deb http://mirrors.ustc.edu.cn/proxmox/debian/ceph-nautilus buster main
 ```
-4、执行更新源
+5、执行更新源
 ```shell
 apt update   #更新源
 apt upgrade  #更新已安装的包
@@ -165,7 +357,37 @@ __注__：下面命令请根据自己情况选择执行，可以定期执行升�
 apt update && apt dist-upgrade -y #如需升级pve，则执行该命令
 ```
 
+6、删除不订阅情况下不弹窗
+```shell
+nano /usr/share/javascript/proxmox-widget-toolkit/proxmoxlib.js
+```
+<kbd>Ctrl</kbd> + <kbd>W</kbd> &nbsp;搜索 "No valid subscription"
 
+将所在代码块的判断语句从
+```javascript
+if (res === null || res === undefined || !res || res.data.status.toLowerCase() !== ‘active’)
+```
+改为
+
+```javascript
+if (false)
+```
+最后注销重新登陆
+
+7、设置CT Templates
+需要使用 Proxmox 网页端下载 CT Templates，可以替换 CT Templates 的源
+
+- 方法一：
+    将 /usr/share/perl5/PVE/APLInfo.pm 文件中默认的源地址 http://download.proxmox.com 替换为 https://mirrors.tuna.tsinghua.edu.cn/proxmox 即可   
+- 方法二：
+    将 /usr/share/perl5/PVE/APLInfo.pm 文件中默认的源地址 http://download.proxmox.com 替换为 https://mirrors.ustc.edu.cn/proxmox 即可   
+
+使用命令操作
+```shell
+cp /usr/share/perl5/PVE/APLInfo.pm /usr/share/perl5/PVE/APLInfo.pm.back
+
+sed -i 's|http://download.proxmox.com|https://mirrors.tuna.tsinghua.edu.cn/proxmox|g' /usr/share/perl5/PVE/APLInfo.pm
+```
 
 # 第四节：存储  
 
