@@ -1,6 +1,8 @@
 [在线详细文档](https://pve.proxmox.com/pve-docs/pve-admin-guide.html)
 
-# 第一节：pve安装
+PVE实操过程实录
+
+# 第一节：PVE安装
 pve  install  in hardware pc  
 
 1、download image  
@@ -62,7 +64,7 @@ configure this server - connect to:
 |schemas|https|
 |port|8006|  
 
-# 第二节：PVE主机系统管理
+# 第二节：PVE时区与时间管理
 ## 一、时间设置   
 
 ### 一）、设置时区  
@@ -167,7 +169,7 @@ crontab -e
 0 0 * * 1 ntpdate ntp.ntsc.ac.cn
 ```
 
-### 五）、Proxmox使用chrony用作默认的NTP守护程序
+### 五）、Proxmox使用Chrony用作默认的NTP守护程序
 
 1、安装chrony一般已经安装  
 
@@ -208,9 +210,9 @@ date -s "-1 day"
 ```
 
 
-## 二、设置PVE的软件源
+# 第三节：设置PVE的软件源
 
-## 一）查看Debian版本
+## 一、查看Debian版本
 设置debian软件源时需要，下面以 ***(debian11(bullseye))***  为例设置  
 ```shell
 # 第一种
@@ -237,7 +239,7 @@ hostnamectl
 cat /etc/os-release
 ```
 
-## 二）软件源配置文件
+## 二、软件源配置文件
 有2种软件仓库构成  
 1. Debian的软件源  
 2. Proxmox VE专用软件源  
@@ -257,11 +259,12 @@ PVE软件源的配置文件:
 touch /etc/apt/sources.list.d/pve-no-subscription.list
 ```
 
-## 三）国内镜像源
+## 三、常用国内镜像源
 ```shell
 # 清华开源镜像站
 https://mirrors.tuna.tsinghua.edu.cn/
 # 使用帮助 https://mirrors.tuna.tsinghua.edu.cn/help/proxmox/
+# wget https://mirrors.ustc.edu.cn/proxmox/debian/proxmox-release-bullseye.gpg -O /etc/apt/trusted.gpg.d/proxmox-release-bullseye.gpg
 
 # 中科大学开源软件镜像
 https://mirrors.ustc.edu.cn/
@@ -271,7 +274,7 @@ http://mirrors.aliyun.com/debian/
 # 使用帮助 https://developer.aliyun.com/mirror/debian
 ```
 
-## 四）设置更新源    
+## 四、设置PVE更新源    
 1、注释掉Proxmox企业版更新源source list  
 ```shell
 # 方法一：注释掉（推荐）
@@ -303,7 +306,7 @@ nano /etc/apt/sources.list
 # security updates
 # deb http://security.debian.org bullseye-security main contrib
 
-# debian aliyun source
+# debian aliyun source(apt install apt-transport-https -y)
 deb http://mirrors.aliyun.com/debian/ bullseye main non-free contrib
 deb-src http://mirrors.aliyun.com/debian/ bullseye main non-free contrib
 deb http://mirrors.aliyun.com/debian-security/ bullseye-security main
@@ -325,7 +328,9 @@ deb-src http://mirrors.aliyun.com/debian/ bullseye-backports main non-free contr
 
 
 # proxmox source
-# deb http://download.proxmox.com/debian/pve buster pve-no-subscription
+# deb http://download.proxmox.com/debian/pve bullseye pve-no-subscription
+# deb https://mirrors.ustc.edu.cn/proxmox/debian/pve bullseye pve-no-subscription
+# deb https://mirrors.tuna.tsinghua.edu.cn/proxmox/debian bullseye pve-no-subscription
 
 ```
 使用nano编辑完之后，使用组合键 <kbd>Ctl</kbd>+<kbd>O</kbd> 保存,使用组合键 <kbd>Ctl</kbd>+<kbd>X</kbd> 退出
@@ -344,8 +349,8 @@ vi  /etc/apt/sources.list.d/ceph.list
 ```
 修改为：
 ```shell
-#deb http://download.proxmox.com/debian/ceph-nautilus buster main
-deb http://mirrors.ustc.edu.cn/proxmox/debian/ceph-nautilus buster main
+# deb http://download.proxmox.com/debian/ceph-pacific bullseye main
+deb https://mirrors.ustc.edu.cn/proxmox/debian/ceph-pacific bullseye main
 ```
 5、执行更新源
 ```shell
@@ -388,6 +393,55 @@ cp /usr/share/perl5/PVE/APLInfo.pm /usr/share/perl5/PVE/APLInfo.pm.back
 
 sed -i 's|http://download.proxmox.com|https://mirrors.tuna.tsinghua.edu.cn/proxmox|g' /usr/share/perl5/PVE/APLInfo.pm
 ```
+
+## 五、KDE Plasma桌面环境
+```shell
+apt-get install task-kde-desktop
+```
+
+# 第四节：网络设置
+
+## 一、PVE开启IPV6
+
+查看内核开启ipv6自动配置：
+```shell
+cat /proc/sys/net/ipv6/conf/vmbr0/accept_ra
+
+# 返回
+1
+cat /proc/sys/net/ipv6/conf/vmbr0/autoconf
+
+# 返回
+1
+```
+
+查看已开启ipv6转发：
+```shell
+cat /proc/sys/net/ipv6/conf/vmbr0/forwarding
+
+# 返回
+1
+```
+
+需要将accept_ra值改成2才能自动配置SLAAC ipv6地址：
+
+```shell
+nano /etc/sysctl.conf
+
+# 在文件中追加
+net.ipv6.conf.all.accept_ra=2
+net.ipv6.conf.default.accept_ra=2
+net.ipv6.conf.vmbr0.accept_ra=2
+net.ipv6.conf.all.autoconf=1
+net.ipv6.conf.default.autoconf=1
+net.ipv6.conf.vmbr0.autoconf=1
+```
+
+重启网络服务
+```shell
+service networking restart
+```
+
 
 # 第四节：存储  
 
@@ -499,6 +553,7 @@ pvecm delnode NodeName(eg.pve2)
 ## ）故障  
 1、Proxmox服务器SSH可以登录但WebUI无法访问  
 ```shell
+# 重启网页服务
 systemctl restart pveproxy pvedaemon
 ```
 
